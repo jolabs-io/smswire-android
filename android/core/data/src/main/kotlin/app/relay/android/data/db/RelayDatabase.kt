@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [MessageEntity::class, BatchEntity::class, ProjectEntity::class, IncomingEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class RelayDatabase : RoomDatabase() {
@@ -21,7 +21,7 @@ abstract class RelayDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): RelayDatabase =
             Room.databaseBuilder(context.applicationContext, RelayDatabase::class.java, "relay.db")
-                .addMigrations(PROJECT_SIM, PAIRED_GATEWAY, INBOX, RECEIVE_RULES)
+                .addMigrations(PROJECT_SIM, PAIRED_GATEWAY, INBOX, RECEIVE_RULES, MESSAGE_EXPIRY)
                 .build()
 
         /** v2: projects can be pinned to a SIM. */
@@ -63,6 +63,13 @@ abstract class RelayDatabase : RoomDatabase() {
         private val RECEIVE_RULES = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE projects ADD COLUMN receive TEXT")
+            }
+        }
+
+        /** v6: a one-time code's SMS isn't sent once its code ran out. */
+        private val MESSAGE_EXPIRY = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE messages ADD COLUMN expiresAt INTEGER")
             }
         }
     }

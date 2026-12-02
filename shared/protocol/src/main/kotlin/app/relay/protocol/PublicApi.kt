@@ -141,11 +141,11 @@ data class StatusWebhookPayload(
 @Serializable
 data class OtpRequest(
     val to: String,
-    /** Digits in the code, 4–8. */
-    val length: Int = 6,
-    /** Seconds the code stays valid, 60–1800. */
-    val ttl: Int = 300,
-    /** The text, with {{code}}; defaults to "Your code is {{code}}". */
+    /** Digits in the code, 4–8. Null: the project's setting (6 unless changed). */
+    val length: Int? = null,
+    /** Seconds the code stays valid, 60–1800. Null: the project's setting (300 unless changed). */
+    val ttl: Int? = null,
+    /** The text, with {{code}}. Null: the project's default text or template, else "Your code is {{code}}". */
     val body: String? = null,
     /** A saved template (id or name) with {{code}}, instead of [body]. */
     val template: String? = null,
@@ -154,6 +154,10 @@ data class OtpRequest(
     /** Send only from this phone, so the code always comes from one number. */
     val phone: String? = null,
     val sim: Int? = null,
+    /** No phone can send right now: "wait" queues it, "reject" answers 503 no_phone_online. Null: the project's setting. */
+    @SerialName("when_offline") val whenOffline: String? = null,
+    /** Seconds, 30–1800, the SMS may wait for a phone before it is cancelled. Null: the project's setting. */
+    @SerialName("max_wait") val maxWait: Int? = null,
 )
 
 @Serializable
@@ -162,6 +166,8 @@ data class OtpResponse(
     val to: String,
     @SerialName("expires_at") val expiresAt: String,
     @SerialName("message_id") val messageId: String,
+    /** False when no phone that could send it was online: the SMS waits, and is cancelled if none is back in time. */
+    @SerialName("phone_online") val phoneOnline: Boolean = true,
 )
 
 /** POST /v1/p/{slug}/otp/verify */

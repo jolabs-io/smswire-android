@@ -35,9 +35,19 @@ data class Message(
     val type: MessageType = MessageType.TRANSACTIONAL,
     /** Lower is sent sooner (otp 0, marketing 2); set by the server. */
     val priority: Int = 1,
+    /**
+     * Not sent at or after this time on this phone's clock (a one-time code that ran out): it
+     * fails as [EXPIRED_ERROR] instead. Null: no limit.
+     */
+    val expiresAt: Long? = null,
 ) {
     val needsReport: Boolean get() = reportedStatus != status
+
+    fun expiredAt(now: Long): Boolean = expiresAt != null && now >= expiresAt
 }
+
+/** Why a message failed without being sent: its code ran out first. The server and apps match on it. */
+const val EXPIRED_ERROR = "expired"
 
 data class WebhookOutcome(
     val status: MessageStatus,

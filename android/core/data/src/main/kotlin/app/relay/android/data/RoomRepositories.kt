@@ -134,6 +134,7 @@ private fun MessageEntity.toModel() = Message(
     webhook = webhookStatus?.let { WebhookOutcome(MessageStatus.valueOf(it), webhookHttp, webhookMs ?: 0, webhookError) },
     type = MessageType.valueOf(type),
     priority = priority,
+    expiresAt = expiresAt,
 )
 
 private fun Message.toEntity() = MessageEntity(
@@ -159,6 +160,7 @@ private fun Message.toEntity() = MessageEntity(
     webhookError = webhook?.error,
     type = type.name,
     priority = priority,
+    expiresAt = expiresAt,
 )
 
 private fun BatchEntity.toModel() =

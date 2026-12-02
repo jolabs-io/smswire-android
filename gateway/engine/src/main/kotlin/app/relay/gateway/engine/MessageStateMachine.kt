@@ -1,5 +1,6 @@
 package app.relay.gateway.engine
 
+import app.relay.gateway.model.EXPIRED_ERROR
 import app.relay.gateway.model.Message
 import app.relay.protocol.MessageStatus
 import app.relay.protocol.MessageStatus.DELIVERED
@@ -19,6 +20,9 @@ sealed interface Transition {
 
     /** User-triggered retry of a failed message: starts over with a fresh attempt budget. */
     data object ManualRetry : Transition
+
+    /** A queued message whose time ran out (a one-time code): it fails unsent, as [EXPIRED_ERROR]. */
+    data object Expire : Transition
 }
 
 /**
@@ -38,6 +42,11 @@ object MessageStateMachine {
     fun canMove(from: MessageStatus, to: MessageStatus) = to in allowed.getValue(from)
 
     fun apply(message: Message, transition: Transition, at: Long): Message? {
+        // Only from the queue: a late "failed" callback for a queued message stays ignored.
+        if (transition is Transition.Expire) {
+            if (message.status != QUEUED) return null
+            return message.copy(status = FAILED, error = EXPIRED_ERROR, timeline = message.timeline.copy(failedAt = at))
+        }
         val target = targetOf(transition)
         if (!canMove(message.status, target)) return null
         if (transition is Transition.ManualRetry && message.status != FAILED) return null
@@ -71,6 +80,7 @@ object MessageStateMachine {
                 notBefore = 0,
                 timeline = t.copy(queuedAt = at, sentAt = null, deliveredAt = null, failedAt = null),
             )
+            Transition.Expire -> null // handled above
         }
     }
 
@@ -80,5 +90,6 @@ object MessageStateMachine {
         Transition.Delivered -> DELIVERED
         is Transition.Failed -> FAILED
         is Transition.Requeue, Transition.ManualRetry -> QUEUED
+        Transition.Expire -> FAILED
     }
 }

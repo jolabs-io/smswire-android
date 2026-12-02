@@ -1,5 +1,6 @@
 package app.relay.gateway.engine
 
+import app.relay.gateway.model.EXPIRED_ERROR
 import app.relay.gateway.port.SettingsRepository
 import app.relay.gateway.port.SmsEvent
 import app.relay.protocol.MessageStatus
@@ -20,10 +21,11 @@ class SmsOutcomeHandler(
                 ledger.modify(event.messageId) { m ->
                     val backoff = retryPolicy.delayBefore(m.attempts, maxRetries)
                         .takeIf { event.retryable && m.status == MessageStatus.SENDING }
-                    val transition = if (backoff != null) {
-                        Transition.Requeue(event.error, notBefore = event.at + backoff)
-                    } else {
-                        Transition.Failed(event.error)
+                    val transition = when {
+                        backoff == null -> Transition.Failed(event.error)
+                        // The retry would come after its code ran out: give up now, as expired.
+                        m.expiredAt(event.at + backoff) -> Transition.Failed(EXPIRED_ERROR)
+                        else -> Transition.Requeue(event.error, notBefore = event.at + backoff)
                     }
                     MessageStateMachine.apply(m, transition, event.at)
                 }

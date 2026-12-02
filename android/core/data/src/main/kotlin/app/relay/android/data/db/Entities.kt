@@ -31,6 +31,8 @@ data class MessageEntity(
     val webhookError: String?,
     val type: String = "TRANSACTIONAL",
     val priority: Int = 1,
+    /** Not sent at or after this (this phone's clock): a one-time code that ran out. */
+    val expiresAt: Long? = null,
 )
 
 @Entity(tableName = "batches")

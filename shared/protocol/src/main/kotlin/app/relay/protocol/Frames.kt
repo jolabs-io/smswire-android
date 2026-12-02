@@ -21,6 +21,11 @@ data class SmsJob(
     val type: MessageType = MessageType.TRANSACTIONAL,
     /** Lower goes first: otp 0, transactional/notification 1, marketing 2. */
     val priority: Int = 1,
+    /**
+     * Don't send it once this long has passed since it arrived (a one-time code that ran out):
+     * report it failed instead. Relative, so the phone's clock doesn't matter. Null: no limit.
+     */
+    val expiresInMs: Long? = null,
 )
 
 /** A SIM the phone can send from, as reported to the dashboard. */

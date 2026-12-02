@@ -14,6 +14,7 @@ import app.relay.gateway.data.memory.InMemoryMessageRepository
 import app.relay.gateway.data.memory.InMemoryProjectRepository
 import app.relay.gateway.data.memory.InMemorySettingsRepository
 import app.relay.gateway.model.DeviceIdentity
+import app.relay.gateway.model.EXPIRED_ERROR
 import app.relay.gateway.model.GatewaySettings
 import app.relay.gateway.model.InboxSync
 import app.relay.gateway.model.Message
@@ -430,6 +431,44 @@ class GatewayEngineTest {
         )
         advanceTimeBy(10_000)
         assertEquals(listOf("otp", "m01", "m02"), h.radio.sent.map { it.second.messageId })
+    }
+
+    @Test
+    fun `a code that ran out before its turn is never sent, and reports failed as expired`() = runTest {
+        val h = Harness(this)
+        // A marketing text holds the radio's 2 s slot; the code has 1 s left.
+        h.dispatch(h.job("m01", type = MessageType.MARKETING, priority = 2))
+        runCurrent()
+        h.dispatch(h.job("otp", type = MessageType.OTP, priority = 0).copy(expiresInMs = 1_000))
+        advanceTimeBy(10_000)
+        assertEquals(listOf("m01"), h.radio.sent.map { it.second.messageId })
+        val otp = h.messages.find("otp")!!
+        assertEquals(MessageStatus.FAILED, otp.status)
+        assertEquals(EXPIRED_ERROR, otp.error)
+        assertTrue(h.reports().any { it.messageId == "otp" && it.status == MessageStatus.FAILED && it.error == EXPIRED_ERROR })
+    }
+
+    @Test
+    fun `a code with time left goes out as usual`() = runTest {
+        val h = Harness(this)
+        h.dispatch(h.job("otp", type = MessageType.OTP, priority = 0).copy(expiresInMs = 60_000))
+        advanceTimeBy(1_000)
+        assertEquals(listOf("otp"), h.radio.sent.map { it.second.messageId })
+        assertEquals(60_000L, h.messages.find("otp")!!.expiresAt)
+    }
+
+    @Test
+    fun `a code is not retried past its expiry`() = runTest {
+        val h = Harness(this)
+        h.radio.failNext = "RESULT_ERROR_NO_SERVICE"
+        // The first retry waits 30 s; the code has 20 s.
+        h.dispatch(h.job("otp", type = MessageType.OTP, priority = 0).copy(expiresInMs = 20_000))
+        runCurrent()
+        val otp = h.messages.find("otp")!!
+        assertEquals(MessageStatus.FAILED, otp.status)
+        assertEquals(EXPIRED_ERROR, otp.error)
+        advanceTimeBy(60_000)
+        assertTrue(h.radio.sent.isEmpty())
     }
 
     @Test

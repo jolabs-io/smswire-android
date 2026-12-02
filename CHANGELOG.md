@@ -18,6 +18,20 @@ Each release gets a section before its android-vX.Y.Z tag is pushed (the release
 Use "### New", "### Changed" and "### Fixed". A beta gets its own section ("## 1.2.0-beta.1").
 -->
 
+## 1.9.0 — 2026-12-02
+
+### Fixed
+- A one-time code that ran out before the phone could send it (it was offline, out of signal, or
+  busy with a backlog) is no longer sent late. It shows as failed (expired) instead, and the app
+  that asked for it can offer another way.
+
+## 1.9.0-beta.1 — 2026-12-02
+
+### Fixed
+- A one-time code that ran out before the phone could send it (it was offline, out of signal, or
+  busy with a backlog) is no longer sent late. It shows as failed (expired) instead, and the app
+  that asked for it can offer another way.
+
 ## 1.8.0 — 2026-11-26
 
 ### Changed

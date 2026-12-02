@@ -123,10 +123,14 @@ class MessageDispatcher(
             }
             var started = false
             try {
+                // A code that ran out never goes, and doesn't hold up the queue waiting for a slot.
+                if (expire(next)) continue
                 val batchRate = next.batchId?.let { batches.find(it)?.rate }
                 throttle.awaitSlot(minOf(config.maxRatePerMinute, batchRate ?: Int.MAX_VALUE))
                 quota.awaitRoom(segments.calculate(next.body).segments)
                 if (!ready.value) continue
+                // The waits can be long (quota); check again right before the radio.
+                if (expire(next)) continue
 
                 // A loop bound to a SIM sends from it; the message's own choice still wins.
                 val sim = simSelector.select(next.sim ?: slot, config.defaultSim, next.to)
@@ -153,6 +157,14 @@ class MessageDispatcher(
                 if (!started) wake()
             }
         }
+    }
+
+    /** Fails [message] unsent if its time ran out; true when it did. */
+    private suspend fun expire(message: Message): Boolean {
+        val now = clock.now()
+        if (!message.expiredAt(now)) return false
+        ledger.transition(message.id, Transition.Expire, now)?.let(statusSync::report)
+        return true
     }
 
     /**

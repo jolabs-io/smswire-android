@@ -53,6 +53,8 @@ class JobIntake(
         reportedStatus = MessageStatus.QUEUED,
         type = type,
         priority = priority,
+        // The server sends time left, so this phone's clock being off doesn't matter.
+        expiresAt = expiresInMs?.let { now + it },
     )
 }
 

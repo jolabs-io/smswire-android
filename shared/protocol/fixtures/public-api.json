@@ -292,6 +292,13 @@
       "length": 6,
       "ttl": 300,
       "template": "login-code"
+    },
+    {
+      "to": "+447700900123",
+      "length": 6,
+      "ttl": 300,
+      "when_offline": "reject",
+      "max_wait": 60
     }
   ],
   "OtpResponse": [
@@ -299,7 +306,15 @@
       "id": "otp_k3J9xQ2mP0aZ",
       "to": "+447700900123",
       "expires_at": "2026-10-27T10:47:00Z",
-      "message_id": "msg_01JABCD1240"
+      "message_id": "msg_01JABCD1240",
+      "phone_online": true
+    },
+    {
+      "id": "otp_k3J9xQ2mP0bY",
+      "to": "+447700900124",
+      "expires_at": "2026-10-27T10:48:00Z",
+      "message_id": "msg_01JABCD1241",
+      "phone_online": false
     }
   ],
   "OtpVerifyRequest": [

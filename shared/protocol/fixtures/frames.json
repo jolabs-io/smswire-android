@@ -35,7 +35,8 @@
           "body": "Code 1234",
           "receivedAt": 1761643200002,
           "type": "otp",
-          "priority": 0
+          "priority": 0,
+          "expiresInMs": 240000
         }
       ]
     },
